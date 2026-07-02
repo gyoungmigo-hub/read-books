@@ -1,17 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initWritingPanels();
+  initSavedBooksPanel();
   initBookCoverSearch();
   initQuizGenerator();
   initPhotoPanels();
   initNavMenu();
-  initCarousel();
-  initWishlist();
-  initVideoPlayer();
 });
 
 const STORAGE_KEY = 'kids-readings-writing';
+const SAVED_BOOKS_LIST_KEY = 'kids-readings-saved-list';
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&h=800&fit=crop';
+
+let editingBookIndex = null;
+let selectedBookIndex = null;
+let activeSelectedGenre = null;
 
 /* Mobile Menu */
 function initMobileMenu() {
@@ -66,7 +69,43 @@ function initWritingPanels() {
   const starBtns = document.querySelectorAll('.star-btn');
   const ratingText = document.getElementById('ratingText');
   const saveBtn = document.getElementById('saveAll');
+  const newBookBtn = document.getElementById('newBookBtn');
   const saveMessage = document.getElementById('saveMessage');
+
+  function updateSaveModeUI() {
+    const isEditing = editingBookIndex !== null;
+    saveBtn.textContent = isEditing ? '수정 저장하기' : '전체 저장하기';
+    newBookBtn.hidden = !isEditing;
+  }
+
+  function resetWritingForm() {
+    editingBookIndex = null;
+    selectedBookIndex = null;
+    updateSaveModeUI();
+    updateSelectedBookBanner();
+    loadData({
+      title: '',
+      author: '',
+      genre: '',
+      bookCoverUrl: DEFAULT_COVER,
+      uploadedPhoto: '',
+      rating: 0,
+      review: '',
+      profiles: [{}],
+      quizzes: [],
+      interviews: [{}],
+    });
+    setBookCover(DEFAULT_COVER, '');
+    document.getElementById('coverPicker').hidden = true;
+    document.getElementById('coverPickerGrid').innerHTML = '';
+    document.getElementById('coverStatus').textContent = '책 제목을 입력하면 자동으로 표지와 퀴즈를 찾아줍니다.';
+    document.getElementById('coverStatus').className = 'cover-status';
+    document.getElementById('quizStatus').textContent = '책 제목을 입력하면 Google에서 퀴즈를 자동으로 만들어 줍니다.';
+    document.getElementById('quizStatus').className = 'quiz-status';
+    document.getElementById('photoUpload').value = '';
+    localStorage.removeItem(STORAGE_KEY);
+    renderSavedBooksList(getSavedBooksList());
+  }
 
   function setRating(value) {
     currentRating = value;
@@ -186,6 +225,7 @@ function initWritingPanels() {
     return {
       title: document.getElementById('bookTitle').value,
       author: document.getElementById('bookAuthor').value,
+      genre: document.getElementById('bookGenre').value,
       bookCoverUrl: document.getElementById('mainBookImage').src,
       uploadedPhoto: document.getElementById('uploadPreview').dataset.photo || '',
       rating: currentRating,
@@ -209,6 +249,7 @@ function initWritingPanels() {
   function loadData(data) {
     document.getElementById('bookTitle').value = data.title || '';
     document.getElementById('bookAuthor').value = data.author || '';
+    document.getElementById('bookGenre').value = data.genre || '';
     if (data.bookCoverUrl) {
       setBookCover(data.bookCoverUrl, data.title || '');
     }
@@ -232,6 +273,10 @@ function initWritingPanels() {
     });
   }
 
+  window.loadWritingData = loadData;
+  window.collectWritingData = collectData;
+  window.updateSaveModeUI = updateSaveModeUI;
+
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
@@ -242,13 +287,43 @@ function initWritingPanels() {
   }
 
   saveBtn.addEventListener('click', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(collectData()));
+    const data = collectData();
+
+    if (!data.title.trim()) {
+      alert('책 제목을 입력한 뒤 저장해 주세요.');
+      return;
+    }
+
+    const wasEditing = editingBookIndex !== null;
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+    const books = getSavedBooksList();
+    const savedBook = {
+      ...data,
+      savedAt: editingBookIndex !== null ? books[editingBookIndex]?.savedAt || Date.now() : Date.now(),
+    };
+
+    if (editingBookIndex !== null) {
+      books[editingBookIndex] = savedBook;
+    } else {
+      books.push(savedBook);
+    }
+
+    localStorage.setItem(SAVED_BOOKS_LIST_KEY, JSON.stringify(books));
+
     updateChallengeProgress();
+    refreshGenreBookListIfActive();
+    saveMessage.textContent = wasEditing ? '수정 내용이 저장되었습니다.' : '모든 내용이 저장되었습니다.';
     saveMessage.hidden = false;
     setTimeout(() => {
       saveMessage.hidden = true;
     }, 2000);
+
+    resetWritingForm();
   });
+
+  newBookBtn.addEventListener('click', resetWritingForm);
 }
 
 function setBookCover(url, title) {
@@ -378,12 +453,13 @@ async function searchBookCovers(title, author) {
 function initBookCoverSearch() {
   const bookTitle = document.getElementById('bookTitle');
   const bookAuthor = document.getElementById('bookAuthor');
-  const searchCoverBtn = document.getElementById('searchCoverBtn');
   const coverStatus = document.getElementById('coverStatus');
   const mainImageWrap = document.getElementById('mainImageWrap');
   const coverPicker = document.getElementById('coverPicker');
   const coverPickerGrid = document.getElementById('coverPickerGrid');
   let selectedCoverUrl = '';
+  let debounceTimer = null;
+  let searchRequestId = 0;
 
   if (window.location.protocol === 'file:') {
     coverStatus.textContent = 'HTML 파일을 직접 열면 검색이 안 될 수 있습니다. Live Server로 실행해 주세요.';
@@ -434,26 +510,34 @@ function initBookCoverSearch() {
   async function updateCoverFromTitle() {
     const title = bookTitle.value.trim();
     const author = bookAuthor.value.trim();
+    const requestId = ++searchRequestId;
 
     if (!title) {
       selectedCoverUrl = '';
       setBookCover(DEFAULT_COVER, '');
       coverPicker.hidden = true;
       coverPickerGrid.innerHTML = '';
-      coverStatus.textContent = '책 제목을 입력하고 Enter 또는 검색 버튼을 누르세요.';
+      coverStatus.textContent = '책 제목을 입력하면 자동으로 표지와 퀴즈를 찾아줍니다.';
       coverStatus.className = 'cover-status';
       mainImageWrap.classList.remove('loading');
+      window.renderQuizList([]);
+      document.getElementById('quizStatus').textContent = '책 제목을 입력하면 Google에서 퀴즈를 자동으로 만들어 줍니다.';
+      document.getElementById('quizStatus').className = 'quiz-status';
+      return;
+    }
+
+    if (title.length < 2) {
       return;
     }
 
     coverStatus.textContent = 'Google과 Open Library에서 표지를 검색하는 중...';
     coverStatus.className = 'cover-status loading';
     mainImageWrap.classList.add('loading');
-    searchCoverBtn.disabled = true;
     selectedCoverUrl = '';
 
     try {
       const covers = await searchBookCovers(title, author);
+      if (requestId !== searchRequestId) return;
 
       if (covers.length > 0) {
         renderCoverPicker(covers);
@@ -464,10 +548,11 @@ function initBookCoverSearch() {
         coverPicker.hidden = true;
         coverPickerGrid.innerHTML = '';
         setBookCover(DEFAULT_COVER, title);
-        coverStatus.textContent = '표지를 찾지 못했습니다. 제목을 바꿔서 다시 검색해 보세요.';
+        coverStatus.textContent = '표지를 찾지 못했습니다. 제목을 조금 바꿔 보세요.';
         coverStatus.className = 'cover-status error';
       }
     } catch (error) {
+      if (requestId !== searchRequestId) return;
       coverPicker.hidden = true;
       coverPickerGrid.innerHTML = '';
       if (window.location.protocol === 'file:') {
@@ -479,29 +564,22 @@ function initBookCoverSearch() {
     }
 
     mainImageWrap.classList.remove('loading');
-    searchCoverBtn.disabled = false;
   }
 
-  searchCoverBtn.addEventListener('click', updateCoverFromTitle);
+  function scheduleCoverUpdate() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(updateCoverFromTitle, 800);
+  }
 
-  bookTitle.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      updateCoverFromTitle();
-    }
-  });
-
-  bookAuthor.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      updateCoverFromTitle();
-    }
-  });
+  bookTitle.addEventListener('input', scheduleCoverUpdate);
+  bookAuthor.addEventListener('input', scheduleCoverUpdate);
 
   const saved = getSavedWritingData();
   if (saved?.bookCoverUrl && saved.bookCoverUrl !== DEFAULT_COVER) {
     selectedCoverUrl = saved.bookCoverUrl;
     coverStatus.textContent = '저장된 표지 이미지를 불러왔습니다.';
+  } else if (bookTitle.value.trim().length >= 2) {
+    scheduleCoverUpdate();
   }
 }
 
@@ -732,6 +810,161 @@ function initPhotoPanels() {
   window.addEventListener('beforeunload', stopCamera);
 }
 
+function getSavedBooksList() {
+  const saved = localStorage.getItem(SAVED_BOOKS_LIST_KEY);
+  if (!saved) return [];
+  try {
+    return JSON.parse(saved);
+  } catch {
+    return [];
+  }
+}
+
+function formatSavedDate(timestamp) {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  });
+}
+
+function renderSavedBooksList(books) {
+  const panel = document.getElementById('savedBooksPanel');
+  const list = document.getElementById('savedBooksList');
+  const coverArea = document.getElementById('bookCoverArea');
+
+  if (!books.length) {
+    panel.hidden = true;
+    coverArea.hidden = false;
+    list.innerHTML = '';
+    return;
+  }
+
+  coverArea.hidden = true;
+  panel.hidden = false;
+
+  list.innerHTML = books.map((book, index) => {
+    const title = escapeHtml(book.title || '제목 없음');
+    const genre = book.genre ? `<span class="saved-book-genre">${escapeHtml(book.genre)}</span>` : '';
+    const dateLabel = formatSavedDate(book.savedAt);
+    const date = dateLabel ? `<span class="saved-book-date">${escapeHtml(dateLabel)}</span>` : '';
+    const activeClass = index === selectedBookIndex ? ' active' : '';
+
+    return `
+    <li class="saved-book-item${activeClass}" data-index="${index}">
+      <div class="saved-book-info">
+        <button type="button" class="saved-book-title-btn" data-index="${index}">
+          <span class="saved-book-title-text">${title}</span>${date}${genre}
+        </button>
+        <p class="saved-book-author">${escapeHtml(book.author || '저자 미입력')}</p>
+      </div>
+      <div class="saved-book-actions">
+        <button type="button" class="saved-book-edit-btn" data-index="${index}" aria-label="수정">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+        <button type="button" class="saved-book-delete-btn" data-index="${index}" aria-label="삭제">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+    </li>
+  `;
+  }).join('');
+}
+
+function updateSelectedBookBanner() {
+  const banner = document.getElementById('selectedBookBanner');
+  const titleEl = document.getElementById('selectedBookBannerTitle');
+  const books = getSavedBooksList();
+
+  if (selectedBookIndex === null || !books[selectedBookIndex]) {
+    banner.hidden = true;
+    titleEl.textContent = '';
+    return;
+  }
+
+  titleEl.textContent = books[selectedBookIndex].title || '제목 없음';
+  banner.hidden = false;
+}
+
+function loadSavedBookToRight(book, index) {
+  selectedBookIndex = index;
+  editingBookIndex = index;
+
+  if (window.loadWritingData) {
+    window.loadWritingData(book);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(book));
+  }
+
+  if (window.updateSaveModeUI) {
+    window.updateSaveModeUI();
+  }
+
+  renderSavedBooksList(getSavedBooksList());
+  updateSelectedBookBanner();
+  document.querySelector('.writing-panels')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function deleteSavedBook(index) {
+  const books = getSavedBooksList();
+  const book = books[index];
+  if (!book) return;
+
+  const label = book.title || '이 책';
+  if (!confirm(`"${label}" 기록을 삭제할까요?`)) return;
+
+  books.splice(index, 1);
+  localStorage.setItem(SAVED_BOOKS_LIST_KEY, JSON.stringify(books));
+
+  if (editingBookIndex === index) {
+    editingBookIndex = null;
+    selectedBookIndex = null;
+    if (window.updateSaveModeUI) window.updateSaveModeUI();
+    updateSelectedBookBanner();
+    localStorage.removeItem(STORAGE_KEY);
+  } else {
+    if (editingBookIndex !== null && editingBookIndex > index) {
+      editingBookIndex -= 1;
+    }
+    if (selectedBookIndex !== null && selectedBookIndex > index) {
+      selectedBookIndex -= 1;
+    }
+    updateSelectedBookBanner();
+  }
+
+  renderSavedBooksList(books);
+  updateChallengeProgress();
+  refreshGenreBookListIfActive();
+}
+
+function initSavedBooksPanel() {
+  renderSavedBooksList(getSavedBooksList());
+  updateSelectedBookBanner();
+
+  const list = document.getElementById('savedBooksList');
+  list.addEventListener('click', (event) => {
+    const titleBtn = event.target.closest('.saved-book-title-btn');
+    const editBtn = event.target.closest('.saved-book-edit-btn');
+    const deleteBtn = event.target.closest('.saved-book-delete-btn');
+
+    if (deleteBtn) {
+      deleteSavedBook(Number(deleteBtn.dataset.index));
+      return;
+    }
+
+    const targetBtn = titleBtn || editBtn;
+    if (!targetBtn) return;
+
+    const index = Number(targetBtn.dataset.index);
+    const books = getSavedBooksList();
+    if (!books[index]) return;
+
+    loadSavedBookToRight(books[index], index);
+  });
+}
+
 function getSavedWritingData() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (!saved) return null;
@@ -743,8 +976,7 @@ function getSavedWritingData() {
 }
 
 function getReadBookCount() {
-  const data = getSavedWritingData();
-  return data && data.title && data.title.trim() ? 1 : 0;
+  return getSavedBooksList().length;
 }
 
 function updateChallengeProgress() {
@@ -765,6 +997,48 @@ function updateChallengeProgress() {
   });
 }
 
+function getBooksByGenre(genre) {
+  return getSavedBooksList().filter((book) => book.genre === genre);
+}
+
+function renderGenreBookList(genre) {
+  activeSelectedGenre = genre;
+  const panel = document.getElementById('genreBooksPanel');
+  const titleEl = document.getElementById('genreBooksTitle');
+  const listEl = document.getElementById('genreBooksList');
+  const books = getBooksByGenre(genre);
+
+  titleEl.textContent = `${genre} · 읽은 책 ${books.length}권`;
+  panel.hidden = false;
+
+  if (!books.length) {
+    listEl.innerHTML = '<li class="genre-books-empty">아직 이 장르로 저장된 책이 없습니다.</li>';
+    return;
+  }
+
+  listEl.innerHTML = books.map((book, index) => {
+    const date = formatSavedDate(book.savedAt);
+    const metaParts = [book.author || '저자 미입력'];
+    if (date) metaParts.push(date);
+
+    return `
+      <li class="genre-books-item">
+        <span class="genre-books-number">${index + 1}</span>
+        <div class="genre-books-info">
+          <strong>${escapeHtml(book.title || '제목 없음')}</strong>
+          <span>${escapeHtml(metaParts.join(' · '))}</span>
+        </div>
+      </li>
+    `;
+  }).join('');
+}
+
+function refreshGenreBookListIfActive() {
+  if (activeSelectedGenre) {
+    renderGenreBookList(activeSelectedGenre);
+  }
+}
+
 function initNavMenu() {
   updateChallengeProgress();
 
@@ -772,6 +1046,7 @@ function initNavMenu() {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tag-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
+      renderGenreBookList(btn.dataset.genre || btn.textContent.trim());
     });
   });
 
@@ -798,6 +1073,7 @@ function downloadExcelFile() {
     ['구분', '항목1', '항목2', '항목3', '내용'].map(csvCell).join(','),
     ['기본정보', '책 제목', '', '', data.title || ''].map(csvCell).join(','),
     ['기본정보', '저자', '', '', data.author || ''].map(csvCell).join(','),
+    ['기본정보', '장르', '', '', data.genre || ''].map(csvCell).join(','),
     ['기본정보', '별점', '', '', data.rating ? `${data.rating}점` : ''].map(csvCell).join(','),
     ['기본정보', '리뷰', '', '', data.review || ''].map(csvCell).join(','),
   ];
@@ -837,56 +1113,4 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-/* Carousel */
-function initCarousel() {
-  const carousel = document.getElementById('similarCarousel');
-  const nextBtn = document.getElementById('carouselNext');
-  const prevBtn = document.getElementById('carouselPrev');
-
-  function getScrollAmount() {
-    const card = carousel.querySelector('.book-card');
-    const gap = parseInt(getComputedStyle(carousel).gap, 10) || 24;
-    return card.offsetWidth + gap;
-  }
-
-  nextBtn.addEventListener('click', () => {
-    carousel.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
-  });
-
-  prevBtn.addEventListener('click', () => {
-    carousel.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
-  });
-}
-
-/* Wishlist Toggle */
-function initWishlist() {
-  const wishlistBtns = document.querySelectorAll('.wishlist-btn');
-
-  wishlistBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      btn.classList.toggle('active');
-      const icon = btn.querySelector('i');
-      icon.classList.toggle('fa-solid');
-      icon.classList.toggle('fa-regular');
-    });
-  });
-}
-
-/* Video Player */
-function initVideoPlayer() {
-  const playBtn = document.getElementById('playBtn');
-  const wrapper = document.getElementById('videoWrapper');
-
-  playBtn.addEventListener('click', () => {
-    wrapper.innerHTML = `
-      <iframe
-        src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"
-        title="Book Review Video"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen>
-      </iframe>
-    `;
-  });
 }

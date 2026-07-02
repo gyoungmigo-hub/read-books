@@ -35,7 +35,6 @@
     <nav class="header-nav container" id="headerNav">
       <ul>
         <li><a href="#genre">장르</a></li>
-        <li><a href="#author">저자</a></li>
         <li><a href="#challenge100">100권도전</a></li>
         <li><a href="#challenge200">200권도전</a></li>
         <li><a href="#challenge300">300권도전</a></li>
@@ -58,17 +57,26 @@
       <div class="product-layout">
         <!-- Image Gallery -->
         <div class="product-gallery">
-          <div class="main-image" id="mainImageWrap">
-            <img id="mainBookImage" src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&h=800&fit=crop" alt="책 표지">
+          <div id="bookCoverArea">
+            <div class="main-image" id="mainImageWrap">
+              <img id="mainBookImage" src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&h=800&fit=crop" alt="책 표지">
+            </div>
+            <div class="cover-picker" id="coverPicker" hidden>
+              <p class="cover-picker-title">원하는 표지를 선택하세요</p>
+              <div class="cover-picker-grid" id="coverPickerGrid"></div>
+            </div>
           </div>
-          <div class="cover-picker" id="coverPicker" hidden>
-            <p class="cover-picker-title">원하는 표지를 선택하세요</p>
-            <div class="cover-picker-grid" id="coverPickerGrid"></div>
+          <div class="saved-books-panel" id="savedBooksPanel" hidden>
+            <h3 class="saved-books-title">읽은 책 목록</h3>
+            <ol class="saved-books-list" id="savedBooksList"></ol>
           </div>
         </div>
 
         <!-- Writing Panels -->
         <div class="product-details writing-panels">
+          <div class="selected-book-banner" id="selectedBookBanner" hidden>
+            <p><strong id="selectedBookBannerTitle"></strong> 내용을 보고 있습니다. 아래에서 수정할 수 있습니다.</p>
+          </div>
 
           <!-- 1. 책 제목 -->
           <div class="writing-box">
@@ -77,15 +85,28 @@
             </h2>
             <div class="form-group">
               <label for="bookTitle">책 제목</label>
-              <div class="title-search-row">
-                <input type="text" id="bookTitle" placeholder="책 제목 입력 후 Enter 또는 검색">
-                <button type="button" class="btn-search-cover" id="searchCoverBtn">검색</button>
-              </div>
-              <p class="cover-status" id="coverStatus">책 제목을 입력하고 Enter 또는 검색 버튼을 누르면 표지를 찾아줍니다.</p>
+              <input type="text" id="bookTitle" placeholder="읽은 책의 제목을 적어 보세요">
+              <p class="cover-status" id="coverStatus">책 제목을 입력하면 자동으로 표지와 퀴즈를 찾아줍니다.</p>
             </div>
             <div class="form-group">
               <label for="bookAuthor">저자</label>
               <input type="text" id="bookAuthor" placeholder="저자 이름을 적어 보세요">
+            </div>
+            <div class="form-group">
+              <label for="bookGenre">장르</label>
+              <select id="bookGenre">
+                <option value="">장르를 선택하세요</option>
+                <option value="동화">동화</option>
+                <option value="판타지">판타지</option>
+                <option value="모험">모험</option>
+                <option value="과학">과학</option>
+                <option value="역사">역사</option>
+                <option value="전기">전기</option>
+                <option value="시">시</option>
+                <option value="그림책">그림책</option>
+                <option value="소설">소설</option>
+                <option value="기타">기타</option>
+              </select>
             </div>
           </div>
 
@@ -165,7 +186,7 @@
             <button type="button" class="btn-add-item" id="generateQuizBtn">
               <i class="fa-brands fa-google"></i> Google에서 퀴즈 만들기
             </button>
-            <p class="quiz-status" id="quizStatus">책 제목을 검색하거나 버튼을 누르면 퀴즈가 만들어집니다.</p>
+            <p class="quiz-status" id="quizStatus">책 제목을 입력하면 Google에서 퀴즈를 자동으로 만들어 줍니다.</p>
             <div class="dynamic-list" id="quizItems"></div>
           </div>
 
@@ -197,26 +218,10 @@
 
           <div class="writing-actions">
             <button type="button" class="btn-save-all" id="saveAll">전체 저장하기</button>
+            <button type="button" class="btn-new-book" id="newBookBtn" hidden>새 책 작성</button>
             <p class="save-message" id="saveMessage" hidden>모든 내용이 저장되었습니다.</p>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- Video Section -->
-    <section class="video-section">
-      <div class="container">
-        <h2 class="section-title">See the book in action</h2>
-        <div class="video-wrapper" id="videoWrapper">
-          <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&h=450&fit=crop" alt="Book review video thumbnail">
-          <div class="video-overlay">
-            <span class="video-banner">Children's Book Review!!</span>
-            <button class="play-btn" id="playBtn" aria-label="Play video">
-              <i class="fa-solid fa-play"></i>
-            </button>
-          </div>
-        </div>
-        <p class="video-caption">See our senior book keeper review this acclaimed book</p>
       </div>
     </section>
 
@@ -225,26 +230,21 @@
       <h2 class="section-title">장르</h2>
       <p class="menu-section-desc">읽은 책의 장르를 골라 보세요.</p>
       <div class="tag-list">
-        <button type="button" class="tag-btn">동화</button>
-        <button type="button" class="tag-btn">판타지</button>
-        <button type="button" class="tag-btn">모험</button>
-        <button type="button" class="tag-btn">과학</button>
-        <button type="button" class="tag-btn">역사</button>
-        <button type="button" class="tag-btn">전기</button>
-        <button type="button" class="tag-btn">시</button>
-        <button type="button" class="tag-btn">그림책</button>
+        <button type="button" class="tag-btn" data-genre="동화">동화</button>
+        <button type="button" class="tag-btn" data-genre="판타지">판타지</button>
+        <button type="button" class="tag-btn" data-genre="모험">모험</button>
+        <button type="button" class="tag-btn" data-genre="과학">과학</button>
+        <button type="button" class="tag-btn" data-genre="역사">역사</button>
+        <button type="button" class="tag-btn" data-genre="전기">전기</button>
+        <button type="button" class="tag-btn" data-genre="시">시</button>
+        <button type="button" class="tag-btn" data-genre="그림책">그림책</button>
+        <button type="button" class="tag-btn" data-genre="소설">소설</button>
+        <button type="button" class="tag-btn" data-genre="기타">기타</button>
       </div>
-    </section>
-
-    <section id="author" class="menu-section container">
-      <h2 class="section-title">저자</h2>
-      <p class="menu-section-desc">좋아하는 저자를 기록하고 탐색해 보세요.</p>
-      <ul class="author-list">
-        <li>Dr. Seuss</li>
-        <li>Roald Dahl</li>
-        <li>Julia Donaldson</li>
-        <li>Eric Carle</li>
-      </ul>
+      <div class="genre-books-panel" id="genreBooksPanel" hidden>
+        <h3 class="genre-books-title" id="genreBooksTitle"></h3>
+        <ul class="genre-books-list" id="genreBooksList"></ul>
+      </div>
     </section>
 
     <section id="challenge100" class="menu-section challenge-section container">
@@ -271,100 +271,6 @@
       <div class="challenge-progress">
         <div class="progress-bar"><span id="progress300" style="width: 0%"></span></div>
         <p class="progress-text"><strong id="count300">0</strong> / 300권</p>
-      </div>
-    </section>
-
-    <!-- Similar Books Section -->
-    <section class="similar-section container">
-      <h2 class="section-title">Similar books you might like</h2>
-      <div class="carousel-wrapper">
-        <div class="carousel" id="similarCarousel">
-          <article class="book-card">
-            <div class="book-card-image">
-              <img src="https://images.unsplash.com/photo-1589998059171-988d887df646?w=300&h=400&fit=crop" alt="Green Eggs and Ham">
-              <div class="card-icons">
-                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
-                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
-              </div>
-            </div>
-            <h3>Cat in a hat</h3>
-            <p class="card-author">Dr. Seuss</p>
-            <div class="card-footer">
-              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
-              <button class="wishlist-btn active" aria-label="Add to wishlist"><i class="fa-solid fa-heart"></i></button>
-            </div>
-          </article>
-
-          <article class="book-card">
-            <div class="book-card-image">
-              <img src="https://images.unsplash.com/photo-1512820790801-83ca734da794?w=300&h=400&fit=crop" alt="The Lorax">
-              <div class="card-icons">
-                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
-                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
-              </div>
-            </div>
-            <h3>Cat in a hat</h3>
-            <p class="card-author">Dr. Seuss</p>
-            <div class="card-footer">
-              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
-              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
-            </div>
-          </article>
-
-          <article class="book-card">
-            <div class="book-card-image">
-              <img src="https://images.unsplash.com/photo-1497633768975-a10d5799e5ef?w=300&h=400&fit=crop" alt="Hop on Pop">
-              <div class="card-icons">
-                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
-                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
-              </div>
-            </div>
-            <h3>Cat in a hat</h3>
-            <p class="card-author">Dr. Seuss</p>
-            <div class="card-footer">
-              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
-              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
-            </div>
-          </article>
-
-          <article class="book-card">
-            <div class="book-card-image">
-              <img src="https://images.unsplash.com/photo-1524995995642-b9945c7e68f2?w=300&h=400&fit=crop" alt="One Fish Two Fish">
-              <div class="card-icons">
-                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
-                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
-              </div>
-            </div>
-            <h3>Cat in a hat</h3>
-            <p class="card-author">Dr. Seuss</p>
-            <div class="card-footer">
-              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
-              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
-            </div>
-          </article>
-
-          <article class="book-card">
-            <div class="book-card-image">
-              <img src="https://images.unsplash.com/photo-1476275466078-4007374efbbe?w=300&h=400&fit=crop" alt="Fox in Socks">
-              <div class="card-icons">
-                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
-                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
-              </div>
-            </div>
-            <h3>Cat in a hat</h3>
-            <p class="card-author">Dr. Seuss</p>
-            <div class="card-footer">
-              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
-              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
-            </div>
-          </article>
-        </div>
-        <button class="carousel-prev" id="carouselPrev" aria-label="Previous books">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-        <button class="carousel-next" id="carouselNext" aria-label="Next books">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
       </div>
     </section>
   </main>
