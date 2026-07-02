@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cat in the Hat | 책에 모든 길이 있다</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-top container">
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <a href="#" class="logo">책에 모든 길이 있다</a>
+      <div class="header-actions">
+        <div class="header-icons">
+          <a href="#" aria-label="Profile"><i class="fa-regular fa-user"></i></a>
+        </div>
+      </div>
+      <div class="search-bar">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" placeholder="Search for books by keyword / title / author / genre / character">
+      </div>
+    </div>
+    <div class="nav-overlay" id="navOverlay"></div>
+    <nav class="header-nav container" id="headerNav">
+      <ul>
+        <li><a href="#genre">장르</a></li>
+        <li><a href="#author">저자</a></li>
+        <li><a href="#challenge100">100권도전</a></li>
+        <li><a href="#challenge200">200권도전</a></li>
+        <li><a href="#challenge300">300권도전</a></li>
+        <li><a href="#" id="downloadExcel">엑셀파일로 저장된 내용 받기</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Product Section -->
+    <section class="product-section container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="#">Bobby</a>
+        <span>/</span>
+        <a href="#">Superheroes &amp; mental health</a>
+        <span>/</span>
+        <span class="current">Cat in the hat</span>
+      </nav>
+
+      <div class="product-layout">
+        <!-- Image Gallery -->
+        <div class="product-gallery">
+          <div class="main-image" id="mainImageWrap">
+            <img id="mainBookImage" src="https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&h=800&fit=crop" alt="책 표지">
+          </div>
+          <div class="cover-picker" id="coverPicker" hidden>
+            <p class="cover-picker-title">원하는 표지를 선택하세요</p>
+            <div class="cover-picker-grid" id="coverPickerGrid"></div>
+          </div>
+        </div>
+
+        <!-- Writing Panels -->
+        <div class="product-details writing-panels">
+
+          <!-- 1. 책 제목 -->
+          <div class="writing-box">
+            <h2 class="writing-box-title">
+              <i class="fa-solid fa-book"></i> 책 제목
+            </h2>
+            <div class="form-group">
+              <label for="bookTitle">책 제목</label>
+              <div class="title-search-row">
+                <input type="text" id="bookTitle" placeholder="책 제목 입력 후 Enter 또는 검색">
+                <button type="button" class="btn-search-cover" id="searchCoverBtn">검색</button>
+              </div>
+              <p class="cover-status" id="coverStatus">책 제목을 입력하고 Enter 또는 검색 버튼을 누르면 표지를 찾아줍니다.</p>
+            </div>
+            <div class="form-group">
+              <label for="bookAuthor">저자</label>
+              <input type="text" id="bookAuthor" placeholder="저자 이름을 적어 보세요">
+            </div>
+          </div>
+
+          <!-- 2. 활동 올리기 -->
+          <div class="writing-box">
+            <h2 class="writing-box-title">
+              <i class="fa-solid fa-upload"></i> 활동 올리기
+            </h2>
+            <p class="photo-desc">책과 관련된 독서 활동 사진을 갤러리에서 선택하거나 직접 찍어 올려 보세요.</p>
+            <div class="camera-controls">
+              <label class="btn-photo" for="photoUpload">
+                <i class="fa-solid fa-file-arrow-up"></i> 파일 올리기
+              </label>
+              <button type="button" class="btn-photo" id="startCamera">
+                <i class="fa-solid fa-camera"></i> 사진찍기
+              </button>
+            </div>
+            <input type="file" id="photoUpload" accept="image/*" hidden>
+            <video id="cameraVideo" class="camera-video" autoplay playsinline hidden></video>
+            <canvas id="cameraCanvas" hidden></canvas>
+            <div class="photo-preview" id="uploadPreview">
+              <p class="photo-placeholder">올린 활동이 여기에 표시됩니다.</p>
+            </div>
+            <button type="button" class="btn-remove-photo" id="removeUpload" hidden>활동 삭제</button>
+          </div>
+
+          <!-- 3. 별점 및 리뷰 -->
+          <div class="writing-box">
+            <h2 class="writing-box-title">
+              <i class="fa-solid fa-star"></i> 별점 및 리뷰
+            </h2>
+            <div class="form-group">
+              <label>별점</label>
+              <div class="star-rating" id="starRating" role="group" aria-label="별점 선택">
+                <button type="button" class="star-btn" data-value="1" aria-label="1점"><i class="fa-regular fa-star"></i></button>
+                <button type="button" class="star-btn" data-value="2" aria-label="2점"><i class="fa-regular fa-star"></i></button>
+                <button type="button" class="star-btn" data-value="3" aria-label="3점"><i class="fa-regular fa-star"></i></button>
+                <button type="button" class="star-btn" data-value="4" aria-label="4점"><i class="fa-regular fa-star"></i></button>
+                <button type="button" class="star-btn" data-value="5" aria-label="5점"><i class="fa-regular fa-star"></i></button>
+              </div>
+              <span class="rating-text" id="ratingText">별점을 선택해 주세요</span>
+            </div>
+            <div class="form-group">
+              <label for="bookReview">리뷰</label>
+              <textarea id="bookReview" rows="4" placeholder="책을 읽고 느낀 점, 좋았던 점, 아쉬웠던 점 등을 적어 보세요."></textarea>
+            </div>
+          </div>
+
+          <!-- 4. 등장인물 프로필 -->
+          <div class="writing-box">
+            <h2 class="writing-box-title">
+              <i class="fa-solid fa-user"></i> 등장인물 프로필 만들기
+            </h2>
+            <div class="dynamic-list" id="characterProfiles">
+              <div class="dynamic-item profile-item">
+                <div class="form-group">
+                  <label>등장인물 이름</label>
+                  <input type="text" class="profile-name" placeholder="예: 고양이 모자">
+                </div>
+                <div class="form-group">
+                  <label>프로필</label>
+                  <textarea class="profile-desc" rows="3" placeholder="성격, 외모, 역할, 특징 등을 적어 보세요."></textarea>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-add-item" id="addProfile">
+              <i class="fa-solid fa-plus"></i> 등장인물 추가
+            </button>
+          </div>
+
+          <!-- 5. 책 내용 퀴즈 -->
+          <div class="writing-box">
+            <h2 class="writing-box-title">
+              <i class="fa-solid fa-circle-question"></i> 책 내용 퀴즈 만들기
+            </h2>
+            <p class="quiz-desc">Google Books 정보를 바탕으로 퀴즈를 자동 생성합니다.</p>
+            <button type="button" class="btn-add-item" id="generateQuizBtn">
+              <i class="fa-brands fa-google"></i> Google에서 퀴즈 만들기
+            </button>
+            <p class="quiz-status" id="quizStatus">책 제목을 검색하거나 버튼을 누르면 퀴즈가 만들어집니다.</p>
+            <div class="dynamic-list" id="quizItems"></div>
+          </div>
+
+          <!-- 6. 등장인물 인터뷰 -->
+          <div class="writing-box">
+            <h2 class="writing-box-title">
+              <i class="fa-solid fa-comments"></i> 등장인물 인터뷰 쓰기
+            </h2>
+            <div class="dynamic-list" id="interviewItems">
+              <div class="dynamic-item interview-item">
+                <div class="form-group">
+                  <label>등장인물</label>
+                  <input type="text" class="interview-character" placeholder="인터뷰할 등장인물 이름">
+                </div>
+                <div class="form-group">
+                  <label>질문</label>
+                  <input type="text" class="interview-question" placeholder="예: 오늘 집에 온 이유는 무엇인가요?">
+                </div>
+                <div class="form-group">
+                  <label>답변</label>
+                  <textarea class="interview-answer" rows="3" placeholder="등장인물의 입장에서 답변을 적어 보세요."></textarea>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-add-item" id="addInterview">
+              <i class="fa-solid fa-plus"></i> 인터뷰 추가
+            </button>
+          </div>
+
+          <div class="writing-actions">
+            <button type="button" class="btn-save-all" id="saveAll">전체 저장하기</button>
+            <p class="save-message" id="saveMessage" hidden>모든 내용이 저장되었습니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Section -->
+    <section class="video-section">
+      <div class="container">
+        <h2 class="section-title">See the book in action</h2>
+        <div class="video-wrapper" id="videoWrapper">
+          <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&h=450&fit=crop" alt="Book review video thumbnail">
+          <div class="video-overlay">
+            <span class="video-banner">Children's Book Review!!</span>
+            <button class="play-btn" id="playBtn" aria-label="Play video">
+              <i class="fa-solid fa-play"></i>
+            </button>
+          </div>
+        </div>
+        <p class="video-caption">See our senior book keeper review this acclaimed book</p>
+      </div>
+    </section>
+
+    <!-- Menu Sections -->
+    <section id="genre" class="menu-section container">
+      <h2 class="section-title">장르</h2>
+      <p class="menu-section-desc">읽은 책의 장르를 골라 보세요.</p>
+      <div class="tag-list">
+        <button type="button" class="tag-btn">동화</button>
+        <button type="button" class="tag-btn">판타지</button>
+        <button type="button" class="tag-btn">모험</button>
+        <button type="button" class="tag-btn">과학</button>
+        <button type="button" class="tag-btn">역사</button>
+        <button type="button" class="tag-btn">전기</button>
+        <button type="button" class="tag-btn">시</button>
+        <button type="button" class="tag-btn">그림책</button>
+      </div>
+    </section>
+
+    <section id="author" class="menu-section container">
+      <h2 class="section-title">저자</h2>
+      <p class="menu-section-desc">좋아하는 저자를 기록하고 탐색해 보세요.</p>
+      <ul class="author-list">
+        <li>Dr. Seuss</li>
+        <li>Roald Dahl</li>
+        <li>Julia Donaldson</li>
+        <li>Eric Carle</li>
+      </ul>
+    </section>
+
+    <section id="challenge100" class="menu-section challenge-section container">
+      <h2 class="section-title">100권도전</h2>
+      <p class="menu-section-desc">100권 읽기 도전! 꾸준히 읽으며 목표에 도전해 보세요.</p>
+      <div class="challenge-progress">
+        <div class="progress-bar"><span id="progress100" style="width: 0%"></span></div>
+        <p class="progress-text"><strong id="count100">0</strong> / 100권</p>
+      </div>
+    </section>
+
+    <section id="challenge200" class="menu-section challenge-section container">
+      <h2 class="section-title">200권도전</h2>
+      <p class="menu-section-desc">200권 읽기 도전! 더 많은 책과 만나 보세요.</p>
+      <div class="challenge-progress">
+        <div class="progress-bar"><span id="progress200" style="width: 0%"></span></div>
+        <p class="progress-text"><strong id="count200">0</strong> / 200권</p>
+      </div>
+    </section>
+
+    <section id="challenge300" class="menu-section challenge-section container">
+      <h2 class="section-title">300권도전</h2>
+      <p class="menu-section-desc">300권 읽기 도전! 독서 마스터를 향해 나아가세요.</p>
+      <div class="challenge-progress">
+        <div class="progress-bar"><span id="progress300" style="width: 0%"></span></div>
+        <p class="progress-text"><strong id="count300">0</strong> / 300권</p>
+      </div>
+    </section>
+
+    <!-- Similar Books Section -->
+    <section class="similar-section container">
+      <h2 class="section-title">Similar books you might like</h2>
+      <div class="carousel-wrapper">
+        <div class="carousel" id="similarCarousel">
+          <article class="book-card">
+            <div class="book-card-image">
+              <img src="https://images.unsplash.com/photo-1589998059171-988d887df646?w=300&h=400&fit=crop" alt="Green Eggs and Ham">
+              <div class="card-icons">
+                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
+              </div>
+            </div>
+            <h3>Cat in a hat</h3>
+            <p class="card-author">Dr. Seuss</p>
+            <div class="card-footer">
+              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
+              <button class="wishlist-btn active" aria-label="Add to wishlist"><i class="fa-solid fa-heart"></i></button>
+            </div>
+          </article>
+
+          <article class="book-card">
+            <div class="book-card-image">
+              <img src="https://images.unsplash.com/photo-1512820790801-83ca734da794?w=300&h=400&fit=crop" alt="The Lorax">
+              <div class="card-icons">
+                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
+              </div>
+            </div>
+            <h3>Cat in a hat</h3>
+            <p class="card-author">Dr. Seuss</p>
+            <div class="card-footer">
+              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
+              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
+            </div>
+          </article>
+
+          <article class="book-card">
+            <div class="book-card-image">
+              <img src="https://images.unsplash.com/photo-1497633768975-a10d5799e5ef?w=300&h=400&fit=crop" alt="Hop on Pop">
+              <div class="card-icons">
+                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
+              </div>
+            </div>
+            <h3>Cat in a hat</h3>
+            <p class="card-author">Dr. Seuss</p>
+            <div class="card-footer">
+              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
+              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
+            </div>
+          </article>
+
+          <article class="book-card">
+            <div class="book-card-image">
+              <img src="https://images.unsplash.com/photo-1524995995642-b9945c7e68f2?w=300&h=400&fit=crop" alt="One Fish Two Fish">
+              <div class="card-icons">
+                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
+              </div>
+            </div>
+            <h3>Cat in a hat</h3>
+            <p class="card-author">Dr. Seuss</p>
+            <div class="card-footer">
+              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
+              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
+            </div>
+          </article>
+
+          <article class="book-card">
+            <div class="book-card-image">
+              <img src="https://images.unsplash.com/photo-1476275466078-4007374efbbe?w=300&h=400&fit=crop" alt="Fox in Socks">
+              <div class="card-icons">
+                <button aria-label="Quick view"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button aria-label="Compare"><i class="fa-regular fa-circle"></i></button>
+              </div>
+            </div>
+            <h3>Cat in a hat</h3>
+            <p class="card-author">Dr. Seuss</p>
+            <div class="card-footer">
+              <span class="card-rating"><i class="fa-solid fa-star"></i> 4.5/5 (420+)</span>
+              <button class="wishlist-btn" aria-label="Add to wishlist"><i class="fa-regular fa-heart"></i></button>
+            </div>
+          </article>
+        </div>
+        <button class="carousel-prev" id="carouselPrev" aria-label="Previous books">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button class="carousel-next" id="carouselNext" aria-label="Next books">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
